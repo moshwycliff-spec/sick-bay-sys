@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+  <title>School Sickbay Management System</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #171a2b;
+      --panel-2: #1d2136;
+      --text: #ecf0ff;
+      --muted: #a9b0d5;
+      --accent: #6ea8ff;
+      --accent-2: #7ef0b2;
+      --danger: #ff6b6b;
+      --warning: #ffd166;
+      --ok: #51d88a;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    footer {
+           font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            color: #132A78;
+            }
+    body{
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: radial-gradient(1200px 800px at 10% -10%, #1e2340 0, #0f1220 45%);
+      color: var(--text);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 24px; position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(0deg, rgba(15,18,32,0.2), rgba(15,18,32,0.2)), var(--panel);
+      box-shadow: var(--shadow);
+    }
+    header h1 { font-size: 20px; margin: 0; letter-spacing: 0.3px; }
+    .tag { padding: 4px 10px; border-radius: 999px; background: #0e152b; color: var(--muted); font-size: 12px; }
+
+    .toolbar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    }
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], textarea, select {
+      background: #0e1330; border: 1px solid #2a2f4a; color: var(--text); padding: 10px 12px; border-radius: 10px;
+      outline: none; width: 100%;
+    }
+    input::placeholder, textarea::placeholder { color: #8090c2; }
+
+    button {
+      background: linear-gradient(180deg, #2a345b, #22294a);
+      color: var(--text); border: 1px solid #3b4470; padding: 10px 14px; border-radius: 12px;
+      cursor: pointer; transition: transform .06s ease, filter .2s ease, background .2s ease; box-shadow: var(--shadow);
+    }
+    button:hover { filter: brightness(1.1); }
+    button:active { transform: translateY(1px); }
+    .primary { background: linear-gradient(180deg, #6ea8ff, #528bdf); color: #0b1026; border-color: #7aaeff; }
+    .danger { background: linear-gradient(180deg, #ff6b6b, #d44b4b); border-color: #ff8a8a; color: #1b0b0b; }
+    .subtle { background: #121838; border: 1px solid #2a2f4a; }
+
+    .app {
+      padding: 16px; max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px;
+    }
+    .card { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid #2a2f4a; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card h2 { margin: 0; font-size: 16px; color: var(--muted); }
+    .card-header { padding: 14px 16px; border-bottom: 1px solid #2a2f4a; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .card-body { padding: 16px; }
+
+    .stat-card {
+        background: #171a2b; border: 1px solid #2a2f4a; border-radius: 12px; padding: 15px;
+        display: flex; flex-direction: column; align-items: flex-start;
+    }
+    .stat-val { font-size: 24px; font-weight: bold; color: var(--text); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px;}
+
+    .grid { display: grid; gap: 10px; }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #2a2f4a; font-size: 14px; }
+    th { color: var(--muted); font-weight: 600; }
+    tr:hover td { background: rgba(110,168,255,0.06); }
+    .row-actions { display: flex; gap: 6px; }
+
+    .pill { padding: 4px 8px; border-radius: 999px; font-size: 12px; border: 1px solid #2a2f4a; color: var(--muted); display: inline-flex; align-items: center; gap:4px; }
+    .pill.warn { color: #1b1400; background: var(--warning); border-color: #efc24c; }
+    .pill.ok { color: #062012; background: var(--ok); border-color: #74e3ae; }
+    .pill.bad { color: #210a0a; background: var(--danger); border-color: #ff9a9a; }
+    
+    /* New Statuses for Timer */
+    .pill.late { background: #ff4757; color: white; border-color: #ff6b81; animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .due-list { display: grid; gap: 8px; max-height: 260px; overflow: auto; padding-right: 4px; }
+    .due-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; border: 1px solid #2a2f4a; background: #111739; }
+    .due-item.late { border-color: #ff4757; background: rgba(255, 71, 87, 0.1); }
+    
+    .timer-badge { font-family: monospace; font-size: 14px; font-weight: bold; }
+
+    .tabs { display: flex; gap: 8px; }
+    .tab { padding: 8px 10px; border-radius: 10px; border: 1px solid #2a2f4a; cursor: pointer; background: #111739; color: var(--muted); }
+    .tab.active { background: #1b2146; color: var(--text); }
+    .tabpanels > div { display: none; }
+    .tabpanels > div.active { display: block; }
+
+    .muted { color: var(--muted); }
+
+    .footer {
+      padding: 10px 16px; color: var(--muted); font-size: 12px; text-align: center;
+    }
+
+    dialog { border: none; border-radius: 16px; padding: 0; width: min(720px, 92vw); background: linear-gradient(180deg, var(--panel), var(--panel-2)); color: var(--text); box-shadow: var(--shadow); }
+    dialog::backdrop { background: rgba(6,7,16,0.6); backdrop-filter: blur(2px); }
+    .modal-header { padding: 14px 16px; border-bottom: 1px solid #2a2f4a; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px; }
+    .modal-footer { padding: 12px 16px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #2a2f4a; }
+    .help { font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .split { grid-template-columns: 1fr; }
+      .hide-sm { display: none; }
+    }
+
+    /* PRINT STYLES */
+    @media print {
+      @page { size: A4; margin: 1cm; }
+      body { background: white; color: black; font-family: serif; }
+      header, .toolbar, .hide-print, .footer, .stat-card, .tabs, .modal { display: none !important; }
+      .app { display: block; max-width: 100%; padding: 0; }
+      .card { box-shadow: none; border: none; background: none; margin-bottom: 20px; }
+      .card-header { border-bottom: 2px solid #000; padding: 0 0 10px 0; margin-bottom: 10px; }
+      .card-body { padding: 0; }
+      .split { display: block; }
+      .due-list { display: none; }
+      
+      /* Print Specific Layout for Student Report */
+      #studentsCard { display: none; } /* Hide the big list */
+      #selectedPanel { display: block !important; border: none; }
+      #selectedPanel .card { border: 1px solid #000 !important; padding: 15px; margin-bottom: 20px; }
+      
+      table { width: 100%; border: 1px solid #000; margin-top: 10px; }
+      th, td { border: 1px solid #000; padding: 8px; color: black; }
+      th { background: #eee; font-weight: bold; }
+      
+      /* Force show tabs content */
+      .tabpanels > div { display: block !important; margin-bottom: 30px; }
+      .row-actions { display: none; }
+      
+      /* Header for Print */
+      .print-only-header { display: block !important; text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 20px; }
+      .print-only-header h1 { margin: 0; font-size: 24pt; }
+      .print-only-header p { margin: 5px 0 0; font-size: 12pt; color: #555; }
+      
+      /* Ensure text is dark for print */
+      .muted { color: #444 !important; }
+      .text { color: black !important; }
+    }
+    .print-only-header { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="print-only-header">
+    <h1>St. JULIAN SCHOOLS.</h1>
+    <p>Sickbay Medical Report</p>
+    <P>YES WE CAN!</P>
+    <P>We are located along Gayaza Rd P.O,Box 22040 Gayaza</P>
+    <p>Date Generated: <span id="printDate"></span></p>
+  </div>
+
+  <header>
+    <div style="display:flex; align-items:center; gap:12px">
+      <h1>St. Julian Schools School Sickbay <br> Management system</h1>
+      <span class="tag">YES WE CAN!</span>
+    </div>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="Search students by name, ID, class, allergy…" />
+      <button class="primary" id="btnAddStudent">➕ Add Student</button>
+      <button class="subtle" id="btnExport">⬇️ Export</button>
+      <button class="subtle" id="btnImport">⬆️ Import</button>
+      <input class="hide-sm" id="importFile" type="file" accept="application/json" style="display:none" />
+    </div>
+  </header>
+
+  <main class="app">
+    <div style="grid-column: 1 / -1;" class="grid grid-3 hide-print">
+        <div class="stat-card">
+            <span class="stat-label">Total Students</span>
+            <span class="stat-val" id="statTotalStudents">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Visits Today</span>
+            <span class="stat-val" id="statVisitsToday" style="color:var(--accent-2)">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Active Prescriptions</span>
+            <span class="stat-val" id="statActiveMeds" style="color:var(--accent)">0</span>
+        </div>
+    </div>
+
+    <section class="card" id="studentsCard">
+      <div class="card-header">
+        <h2>Students</h2>
+        <div class="muted" id="studentCount">0 students</div>
+      </div>
+      <div class="card-body">
+        <div class="grid grid-3" style="margin-bottom:12px">
+          <div>
+            <label class="help">Filter by class</label>
+            <input id="filterClass" type="text" placeholder="e.g.,S1-S6" />
+          </div>
+          <div>
+            <label class="help">Filter by allergy</label>
+            <input id="filterAllergy" type="text" placeholder="e.g., Penicillin" />
+          </div>
+          <div style="align-self:end; display:flex; gap:8px;">
+            <button class="subtle" id="btnClearFilters">Clear Filters</button>
+          </div>
+        </div>
+        <div style="overflow:auto; max-height: 520px">
+          <table id="studentsTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th class="hide-sm">ID</th>
+                <th>Class</th>
+                <th>Allergies</th>
+                <th>Active meds</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Today & Selected</h2>
+        <div class="muted" id="todayStr"></div>
+      </div>
+      <div class="card-body">
+        <div class="split">
+          <div class="hide-print">
+            <h3 style="margin-top:0">Medications due (next 2h & Late)</h3>
+            <div id="dueList" class="due-list"></div>
+          </div>
+          <div>
+            <h3 style="margin-top:0" class="hide-print">Selected student</h3>
+            <div id="selectedPanel" class="muted">Select a student to view profile, visits, and medications.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">
+    Data is stored in your browser (LocalStorage). Export regularly to back up. <br>
+    Developed by Moeshamosh|All rights reserved|&copy.
+  </div>
+
+  <dialog id="studentModal">
+    <form method="dialog" id="studentForm">
+      <div class="modal-header">
+        <strong id="studentModalTitle">Add Student</strong>
+        <button type="button" id="closeStudentModal">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid grid-3">
+          <div>
+            <label>Name</label>
+            <input name="name" required placeholder="e.g., Students Name." />
+          </div>
+          <div>
+            <label>Student ID</label>
+            <input name="studentId" required placeholder="e.g., STU-1042" />
+          </div>
+          <div>
+            <label>Class</label>
+            <input name="classLevel" required placeholder="e.g., P5"  type="text" min="P1" max="S6">
+            </select>
+          </div>
+          <div>
+            <label>Age</label>
+            <input name="age" type="number" min="3" max="25" placeholder="10" />
+          </div>
+          <div>
+            <label>Guardian contact</label>
+            <input name="contact" placeholder="+256 7xx xxx xxx" />
+          </div>
+          <div>
+            <label>Chronic conditions</label>
+            <input name="conditions" placeholder="Asthma" />
+          </div>
+          <div>
+            <label>Allergies</label>
+            <input name="allergies" placeholder="Penicillin" />
+          </div>
+          <div class="grid" style="grid-column: 1 / -1;">
+            <label>Notes</label>
+            <textarea name="notes" rows="3" placeholder="Any important details"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="subtle" id="deleteStudentBtn" style="display:none">Delete</button>
+        <div style="flex:1"></div>
+        <button type="button" class="subtle" id="cancelStudent">Cancel</button>
+        <button class="primary" id="saveStudent">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="visitModal">
+    <form method="dialog" id="visitForm">
+      <div class="modal-header">
+        <strong>Add Visit</strong>
+        <button type="button" id="closeVisitModal">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid grid-3">
+          <div>
+            <label>Date</label>
+            <input name="date" type="date" required />
+          </div>
+          <div>
+            <label>Temperature (°C)</label>
+            <input name="temp" type="number" step="0.1" />
+          </div>
+          <div>
+            <label>Heart rate (bpm)</label>
+            <input name="hr" type="number" />
+          </div>
+          <div class="grid" style="grid-column: 1 / -1;">
+            <label>Symptoms & Notes</label>
+            <textarea name="notes" rows="4" placeholder="Headache, nausea…"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="subtle" id="cancelVisit">Cancel</button>
+        <button class="primary" id="saveVisit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="medModal">
+    <form method="dialog" id="medForm">
+      <div class="modal-header">
+        <strong id="medModalTitle">Add Medication</strong>
+        <button type="button" id="closeMedModal">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid grid-3">
+          <div>
+            <label>Medication name</label>
+            <input name="name" required placeholder="e.g., Paracetamol" />
+          </div>
+          <div>
+            <label>Dosage</label>
+            <input name="dosage" required placeholder="e.g., 250 mg" />
+          </div>
+          <div>
+            <label>Route</label>
+            <select name="route">
+              <option>PO</option>
+              <option>IM</option>
+              <option>IV</option>
+              <option>Topical</option>
+              <option>Inhaled</option>
+            </select>
+          </div>
+          <div>
+            <label>Start date</label>
+            <input name="start" type="date" required />
+          </div>
+          <div>
+            <label>End date</label>
+            <input name="end" type="date" />
+          </div>
+          <div>
+            <label>As needed (PRN)</label>
+            <select name="asNeeded">
+              <option value="no">No (scheduled)</option>
+              <option value="yes">Yes (PRN)</option>
+            </select>
+          </div>
+          <div class="grid" style="grid-column: 1 / -1;">
+            <label>Dose times (24h, comma separated)</label>
+            <input name="times" placeholder="08:00, 13:00, 20:00" />
+            <div class="help">For PRN, you may leave this empty. For scheduled meds, set times per day.</div>
+          </div>
+          <div class="grid" style="grid-column: 1 / -1;">
+            <label>Instructions / Notes</label>
+            <textarea name="notes" rows="3" placeholder="Give after food"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="subtle" id="deleteMedBtn" style="display:none">Delete</button>
+        <div style="flex:1"></div>
+        <button type="button" class="subtle" id="cancelMed">Cancel</button>
+        <button class="primary" id="saveMed">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="doseModal">
+    <form method="dialog" id="doseForm">
+      <div class="modal-header">
+        <strong>Record Dose Given</strong>
+        <button type="button" id="closeDoseModal">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid grid-2">
+          <div>
+            <label>Date & time</label>
+            <input name="datetime" type="datetime-local" required />
+          </div>
+          <div>
+            <label>Nurse initials</label>
+            <input name="initials" required placeholder="e.g., AN" />
+          </div>
+          <div class="grid" style="grid-column: 1 / -1;">
+            <label>Notes</label>
+            <textarea name="notes" rows="3" placeholder="Any observation"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="subtle" id="cancelDose">Cancel</button>
+        <button class="primary" id="saveDose">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // --- Utilities ---
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    const todayISO = () => new Date().toISOString().slice(0,10);
+    const fmtDate = (d) => new Date(d).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+    const fmtTime = (d) => new Date(d).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+    const storageKey = 'sickbayDataV1';
+
+    function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+
+    function loadData(){
+      const raw = localStorage.getItem(storageKey);
+      if(!raw){
+        const seed = createSeed();
+        saveData(seed);
+        return seed;
+      }
+      try {
+        return JSON.parse(raw);
+      } catch(e){
+        console.error('Failed to parse data, resetting.', e);
+        const seed = createSeed();
+        saveData(seed);
+        return seed;
+      }
+    }
+    function saveData(data){ localStorage.setItem(storageKey, JSON.stringify(data)); }
+
+    function createSeed(){
+      const s1 = {
+        id: uid('stu'), name: 'Angela Tatiana', studentId: 'STU-001', classLevel: 'S5', age: 10, contact: '+256700000001',
+        conditions: 'Asthma', allergies: 'Penicillin', notes: 'Carries inhaler',
+        visits: [ { id: uid('vis'), date: todayISO(), temp: 37.2, hr: 88, notes: 'Mild headache; rested 20min.' } ],
+        medications: [
+          { id: uid('med'), name: 'Salbutamol inhaler', dosage: '2 puffs', route: 'Inhaled',
+            start: todayISO(), end: '', asNeeded: true, times: [], notes: 'PRN for wheeze', history: [] }
+        ]
+      };
+      const s2 = {
+        id: uid('stu'), name: 'Douglas Ntale', studentId: 'STU-002', classLevel: 'S5', age: 15, contact: '+256700000002',
+        conditions: '', allergies: '', notes: '', visits: [],
+        medications: [
+          { id: uid('med'), name: 'Paracetamol', dosage: '500 mg', route: 'PO', start: todayISO(), end: todayISO(), asNeeded: false, times: ['08:00','20:00'], notes: 'After food', history: [] }
+        ]
+      };
+      return { students: [s1, s2], lastSaved: new Date().toISOString() };
+    }
+
+    let state = loadData();
+    let selectedId = state.students[0]?.id || null;
+
+    // --- Rendering ---
+    function render(){
+      $('#todayStr').textContent = new Date().toLocaleString();
+      $('#printDate').textContent = new Date().toLocaleString();
+      renderStats();
+      renderStudents();
+      renderSelected();
+      renderDueList();
+    }
+
+    function renderStats() {
+        const students = state.students;
+        const today = todayISO();
+        
+        let visitsToday = 0;
+        let activeMeds = 0;
+
+        students.forEach(s => {
+            if(s.visits) {
+                visitsToday += s.visits.filter(v => v.date === today).length;
+            }
+            activeMeds += activeMedsCount(s);
+        });
+
+        $('#statTotalStudents').textContent = students.length;
+        $('#statVisitsToday').textContent = visitsToday;
+        $('#statActiveMeds').textContent = activeMeds;
+    }
+
+    function matchesFilters(s){
+      const q = $('#search').value.trim().toLowerCase();
+      const fc = $('#filterClass').value.trim().toLowerCase();
+      const fa = $('#filterAllergy').value.trim().toLowerCase();
+      const inSearch = !q || [s.name, s.studentId, s.classLevel, s.allergies, s.conditions].filter(Boolean).join(' ').toLowerCase().includes(q);
+      const inClass = !fc || (s.classLevel||'').toLowerCase().includes(fc);
+      const inAllergy = !fa || (s.allergies||'').toLowerCase().includes(fa);
+      return inSearch && inClass && inAllergy;
+    }
+
+    function activeMedsCount(s){
+      const today = new Date(todayISO());
+      return s.medications.filter(m => {
+        const start = new Date(m.start);
+        const end = m.end ? new Date(m.end) : null;
+        return start <= today && (!end || end >= today);
+      }).length;
+    }
+
+    function renderStudents(){
+      const tbody = $('#studentsTable tbody');
+      tbody.innerHTML = '';
+      const students = state.students.filter(matchesFilters);
+      $('#studentCount').textContent = `${students.length} student${students.length!==1?'s':''}`;
+      for(const s of students){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><button class="subtle" data-act="select" data-id="${s.id}">${s.name}</button></td>
+          <td class="hide-sm">${s.studentId||''}</td>
+          <td>${s.classLevel||''}</td>
+          <td>${s.allergies||'<span class="muted">—</span>'}</td>
+          <td><span class="pill ${activeMedsCount(s)>0?'ok':'"'}">${activeMedsCount(s)}</span></td>
+          <td class="row-actions">
+            <button class="subtle" data-act="edit-student" data-id="${s.id}">Edit</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+      tbody.querySelectorAll('button[data-act="select"]').forEach(b=>b.addEventListener('click', e=>{ selectedId = b.dataset.id; renderSelected(); }));
+      tbody.querySelectorAll('button[data-act="edit-student"]').forEach(b=>b.addEventListener('click', ()=> openStudentModal(b.dataset.id)));
+    }
+
+    function renderSelected(){
+      const panel = $('#selectedPanel');
+      const s = state.students.find(x=>x.id===selectedId);
+      if(!s){ panel.textContent = 'Select a student to view details.'; return; }
+      
+      const visitsHtml = (s.visits||[]).slice().sort((a,b)=> new Date(b.date)-new Date(a.date)).map(v=>{
+          const isHighTemp = v.temp && v.temp > 37.5;
+          const tempDisplay = isHighTemp 
+              ? `<span class="pill bad">${v.temp} °C</span>` 
+              : (v.temp ?? '—');
+          
+          return `
+            <tr>
+              <td>${fmtDate(v.date)}</td>
+              <td class="hide-sm">${tempDisplay}</td>
+              <td class="hide-sm">${v.hr??'—'}</td>
+              <td>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span>${v.notes||''}</span>
+                    <button class="subtle hide-print" style="font-size:10px; padding:4px 6px;" data-act="delete-visit" data-vid="${v.id}">🗑️</button>
+                </div>
+              </td>
+            </tr>`;
+      }).join('') || '<tr><td colspan="4" class="muted">No visits recorded.</td></tr>';
+
+      // Gather Dose History for Printing
+      let allDoses = [];
+      (s.medications || []).forEach(m => {
+          (m.history || []).forEach(h => {
+              allDoses.push({...h, medName: m.name, dosage: m.dosage});
+          });
+      });
+      // Sort by datetime desc
+      allDoses.sort((a,b) => new Date(b.datetime) - new Date(a.datetime));
+
+      const doseHistoryHtml = allDoses.map(h => {
+          const dt = new Date(h.datetime);
+          return `
+            <tr>
+                <td>${dt.toLocaleDateString()} ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</td>
+                <td>${h.medName} (${h.dosage})</td>
+                <td>${h.initials}</td>
+                <td>${h.notes || '-'}</td>
+            </tr>
+          `;
+      }).join('') || '<tr><td colspan="4" class="muted">No doses recorded yet.</td></tr>';
+
+
+      panel.innerHTML = `
+        <div class="grid" style="gap:12px">
+          <div class="card" style="border:none; background:#101633">
+            <div class="card-body">
+              <div style="display:flex; justify-content:space-between; align-items:start; gap:10px">
+                <div>
+                  <div style="font-size:18px; font-weight:700">${s.name}</div>
+                  <div class="muted">ID: ${s.studentId||'—'} · Class: ${s.classLevel||'—'} · Age: ${s.age||'—'}</div>
+                  <div class="muted">Allergies: ${s.allergies||'None'} · Conditions: ${s.conditions||'None'}</div>
+                  <div class="muted">Guardian: ${s.contact||'—'}</div>
+                </div>
+                <div class="row-actions hide-print">
+                  <button class="primary" data-act="print">🖨️ Print Report</button>
+                  <button class="subtle" data-act="edit">✏️ Edit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabs hide-print">
+            <button class="tab active" data-tab="visits">Visits</button>
+            <button class="tab" data-tab="meds">Medications</button>
+          </div>
+          <div class="tabpanels">
+            <div id="panel-visits" class="active">
+              <div style="font-weight:bold; font-size:1.2em; margin-bottom:10px;" class="print-only-header">Visit History</div>
+              <div class="row-actions hide-print" style="justify-content: flex-end; margin-bottom:10px">
+                <button class="primary" data-act="add-visit">➕ Add Visit</button>
+              </div>
+              <table>
+                <thead><tr><th>Date</th><th class="hide-sm">Temp</th><th class="hide-sm">HR</th><th>Notes / Actions</th></tr></thead>
+                <tbody>
+                  ${visitsHtml}
+                </tbody>
+              </table>
+            </div>
+            <div id="panel-meds">
+              <div style="font-weight:bold; font-size:1.2em; margin-bottom:10px;" class="print-only-header">Medication Orders</div>
+              <div class="row-actions hide-print" style="justify-content: space-between; margin-bottom:10px">
+                <div class="muted">Active: ${activeMedsCount(s)}</div>
+                <button class="primary" data-act="add-med">➕ Add Medication</button>
+              </div>
+              <table>
+                <thead><tr><th>Name</th><th class="hide-sm">Dose</th><th>Schedule</th><th>Range</th><th class="hide-print"></th></tr></thead>
+                <tbody>
+                  ${ (s.medications||[]).map(m=>renderMedRow(m)).join('') || '<tr><td colspan="5" class="muted">No medications.</td></tr>'}
+                </tbody>
+              </table>
+
+              <div style="margin-top:20px;">
+                  <div style="font-weight:bold; font-size:1.1em; margin-bottom:10px; border-top:1px solid #2a2f4a; padding-top:15px;">Medication Administration Log</div>
+                  <table>
+                    <thead><tr><th>Time Given</th><th>Medication</th><th>Nurse</th><th>Notes</th></tr></thead>
+                    <tbody>
+                        ${doseHistoryHtml}
+                    </tbody>
+                  </table>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+      panel.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click', ()=>{
+        panel.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        tab.classList.add('active');
+        panel.querySelectorAll('.tabpanels>div').forEach(p=>p.classList.remove('active'));
+        $('#panel-'+tab.dataset.tab, panel).classList.add('active');
+      }));
+
+      $('[data-act="edit"]', panel).addEventListener('click', ()=> openStudentModal(s.id));
+      $('[data-act="print"]', panel).addEventListener('click', ()=> window.print());
+      $('[data-act="add-visit"]', panel)?.addEventListener('click', ()=> openVisitModal(s.id));
+      $('[data-act="add-med"]', panel)?.addEventListener('click', ()=> openMedModal(s.id));
+
+      panel.querySelectorAll('button[data-act="edit-med"]').forEach(b=> b.addEventListener('click', ()=> openMedModal(s.id, b.dataset.mid)));
+      panel.querySelectorAll('button[data-act="give-dose"]').forEach(b=> b.addEventListener('click', ()=> openDoseModal(s.id, b.dataset.mid)));
+      panel.querySelectorAll('button[data-act="delete-visit"]').forEach(b => {
+          b.addEventListener('click', () => {
+              if(confirm('Are you sure you want to delete this visit record?')) {
+                  s.visits = s.visits.filter(v => v.id !== b.dataset.vid);
+                  saveData(state);
+                  render();
+              }
+          });
+      });
+    }
+
+    function renderMedRow(m){
+      const schedule = m.asNeeded ? '<span class="pill">PRN</span>' : (m.times&&m.times.length? m.times.join(', ') : '<span class="muted">—</span>');
+      const range = `${fmtDate(m.start)}${m.end ? ' → '+fmtDate(m.end) : ''}`;
+      return `
+        <tr>
+          <td>
+            <div>${m.name}</div>
+            <div class="muted" style="font-size:12px">${m.notes||''}</div>
+          </td>
+          <td class="hide-sm">${m.dosage} ${m.route?('· '+m.route):''}</td>
+          <td>${schedule}</td>
+          <td>${range}</td>
+          <td class="row-actions hide-print">
+            <button class="subtle" data-act="give-dose" data-mid="${m.id}">Record dose</button>
+            <button class="subtle" data-act="edit-med" data-mid="${m.id}">Edit</button>
+          </td>
+        </tr>`
+    }
+
+    // --- Fixed Dose Logic ---
+    function renderDueList(){
+      const box = $('#dueList');
+      box.innerHTML = '';
+      const now = new Date();
+      const todayDateStr = now.toDateString();
+      const items = [];
+      
+      for(const s of state.students){
+        for(const m of s.medications){
+          if(m.asNeeded) continue; // PRN not scheduled
+          if(!m.times || !m.times.length) continue;
+          
+          const start = new Date(m.start);
+          const end = m.end ? new Date(m.end) : null;
+          
+          // Check if medication is active today
+          if(start > now || (end && new Date(end) < new Date(now.getTime() - 86400000))) continue; 
+
+          // 1. Get Scheduled Times for Today (as Date objects)
+          const scheduledTimes = m.times.map(t => {
+              const [hh,mm] = t.split(':').map(Number);
+              const d = new Date(); d.setHours(hh, mm, 0, 0);
+              return d;
+          }).sort((a,b) => a - b);
+
+          // 2. Get Actual Doses Given Today (as Date objects)
+          const givenDoses = (m.history || [])
+             .filter(h => new Date(h.datetime).toDateString() === todayDateStr)
+             .map(h => new Date(h.datetime))
+             .sort((a,b) => a - b);
+
+          // 3. Match Doses to Schedule Chronologically
+          // We assume the first dose given covers the first scheduled time, etc.
+          // This fixes the issue where a late dose didn't "clear" the schedule because the time didn't match exactly.
+          
+          for(let i=0; i < scheduledTimes.length; i++) {
+              const due = scheduledTimes[i];
+              
+              // If we have a matching dose record at index i, this slot is FILLED.
+              if(i < givenDoses.length) {
+                  continue; // Slot filled, skip it.
+              }
+
+              // If no dose given for this slot, calculate status:
+              const delta = due - now;
+              const minutesLate = Math.floor((now - due) / 60000);
+              
+              // Logic:
+              // - If it's in the future (delta > 0) AND within next 2 hours: Show "Due Soon"
+              // - If it's in the past (delta < 0): Show "Late"
+              
+              const isFuture = delta > 0;
+              const isUpcoming = isFuture && delta <= (2 * 60 * 60 * 1000); // 2 hours
+              const isLate = !isFuture;
+
+              if(isUpcoming || isLate) {
+                  items.push({ s, m, due, isLate, minutesLate });
+              }
+          }
+        }
+      }
+      
+      items.sort((a,b)=> a.due - b.due);
+      
+      if(items.length === 0) {
+          box.innerHTML = '<div class="muted" style="text-align:center; padding:20px;">No upcoming doses.</div>';
+          return;
+      }
+
+      for(const it of items){
+        const row = document.createElement('div');
+        let statusHtml = '';
+        let rowClass = 'due-item';
+        
+        if(it.isLate) {
+            rowClass += ' late';
+            statusHtml = `<div class="pill late">LATE: ${it.minutesLate}m ago</div>`;
+        } else {
+            const mins = Math.floor((it.due - now)/60000);
+            statusHtml = `<div class="pill ok">Due in ${mins}m</div>`;
+        }
+
+        row.className = rowClass;
+        row.innerHTML = `
+          <div>
+            ${statusHtml}
+          </div>
+          <div>
+            <div><strong>${it.s.name}</strong> — ${it.m.name}</div>
+            <div class="muted" style="font-size:12px">
+               Time: ${it.due.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} · Class: ${it.s.classLevel}
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="primary" data-act="give" data-sid="${it.s.id}" data-mid="${it.m.id}">Give</button>
+          </div>
+        `;
+        box.appendChild(row);
+      }
+      box.querySelectorAll('button[data-act="give"]').forEach(b=> b.addEventListener('click', ()=> openDoseModal(b.dataset.sid, b.dataset.mid)));
+    }
+
+    // --- Modals: Student ---
+    function openStudentModal(id){
+      const isEdit = !!id;
+      const s = isEdit ? state.students.find(x=>x.id===id) : { id: uid('stu'), name:'', studentId:'', classLevel:'', age:'', contact:'', conditions:'', allergies:'', notes:'', visits:[], medications:[] };
+      $('#studentModalTitle').textContent = isEdit ? 'Edit Student' : 'Add Student';
+      const form = $('#studentForm');
+      form.reset();
+      for(const k of ['name','studentId','classLevel','age','contact','conditions','allergies','notes']){
+        form.elements[k].value = s[k] ?? '';
+      }
+      $('#deleteStudentBtn').style.display = isEdit ? '' : 'none';
+      $('#studentModal').showModal();
+
+      $('#closeStudentModal').onclick = ()=> $('#studentModal').close();
+      $('#cancelStudent').onclick = ()=> $('#studentModal').close();
+      $('#deleteStudentBtn').onclick = ()=>{
+        if(confirm('Delete this student and all their records?')){
+          state.students = state.students.filter(x=>x.id!==s.id);
+          saveData(state); selectedId = state.students[0]?.id || null; render();
+          $('#studentModal').close();
+        }
+      };
+      $('#saveStudent').onclick = (e)=>{
+        e.preventDefault();
+        if(!form.reportValidity()) return;
+        const data = Object.fromEntries(new FormData(form).entries());
+        const newObj = { ...s, ...data, age: data.age? Number(data.age):'', lastUpdated: new Date().toISOString() };
+        if(isEdit){
+          const idx = state.students.findIndex(x=>x.id===s.id);
+          state.students[idx] = newObj;
+        } else {
+          state.students.push(newObj); selectedId = newObj.id;
+        }
+        saveData(state); render(); $('#studentModal').close();
+      }
+    }
+
+    // --- Modals: Visit ---
+    function openVisitModal(studentId){
+      const s = state.students.find(x=>x.id===studentId);
+      const form = $('#visitForm');
+      form.reset();
+      form.elements['date'].value = todayISO();
+      $('#visitModal').showModal();
+      $('#closeVisitModal').onclick = ()=> $('#visitModal').close();
+      $('#cancelVisit').onclick = ()=> $('#visitModal').close();
+      $('#saveVisit').onclick = (e)=>{
+        e.preventDefault(); if(!form.reportValidity()) return;
+        const data = Object.fromEntries(new FormData(form).entries());
+        const v = { id: uid('vis'), date: data.date, temp: data.temp?Number(data.temp):null, hr: data.hr?Number(data.hr):null, notes: data.notes||'' };
+        s.visits = s.visits||[]; s.visits.push(v);
+        saveData(state); renderSelected(); renderStats(); $('#visitModal').close();
+      };
+    }
+
+    // --- Modals: Medication ---
+    let currentMedCtx = { studentId: null, medId: null };
+    function openMedModal(studentId, medId){
+      currentMedCtx = { studentId, medId };
+      const s = state.students.find(x=>x.id===studentId);
+      const isEdit = !!medId;
+      const m = isEdit ? s.medications.find(x=>x.id===medId) : { id: uid('med'), name:'', dosage:'', route:'PO', start: todayISO(), end:'', asNeeded:false, times:[], notes:'', history:[] };
+
+      const form = $('#medForm'); form.reset();
+      $('#medModalTitle').textContent = isEdit ? 'Edit Medication' : 'Add Medication';
+      form.elements['name'].value = m.name||'';
+      form.elements['dosage'].value = m.dosage||'';
+      form.elements['route'].value = m.route||'PO';
+      form.elements['start'].value = m.start||todayISO();
+      form.elements['end'].value = m.end||'';
+      form.elements['asNeeded'].value = m.asNeeded? 'yes':'no';
+      form.elements['times'].value = (m.times||[]).join(', ');
+      form.elements['notes'].value = m.notes||'';
+
+      $('#deleteMedBtn').style.display = isEdit ? '' : 'none';
+      $('#medModal').showModal();
+      $('#closeMedModal').onclick = ()=> $('#medModal').close();
+      $('#cancelMed').onclick = ()=> $('#medModal').close();
+      $('#deleteMedBtn').onclick = ()=>{
+        if(confirm('Remove this medication?')){
+          s.medications = s.medications.filter(x=>x.id!==m.id);
+          saveData(state); renderSelected(); renderDueList(); renderStats(); $('#medModal').close();
+        }
+      };
+      $('#saveMed').onclick = (e)=>{
+        e.preventDefault(); if(!form.reportValidity()) return;
+        const data = Object.fromEntries(new FormData(form).entries());
+        const med = {
+          ...m,
+          name: data.name, dosage: data.dosage, route: data.route,
+          start: data.start, end: data.end || '', asNeeded: data.asNeeded==='yes',
+          times: (data.times||'').split(',').map(x=>x.trim()).filter(Boolean),
+          notes: data.notes||'',
+        };
+        if(isEdit){
+          const i = s.medications.findIndex(x=>x.id===m.id); s.medications[i] = med;
+        } else {
+          s.medications = s.medications||[]; s.medications.push(med);
+        }
+        saveData(state); renderSelected(); renderDueList(); renderStats(); $('#medModal').close();
+      };
+    }
+
+    // --- Modals: Give Dose ---
+    let doseCtx = {};
+    function openDoseModal(studentId, medId){
+      doseCtx = { studentId, medId };
+      const s = state.students.find(x=>x.id===studentId);
+      const m = s.medications.find(x=>x.id===medId);
+      const form = $('#doseForm');
+      form.reset();
+      // default now
+      const now = new Date();
+      const tzoffset = now.getTimezoneOffset() * 60000; // in ms
+      const localISOTime = new Date(now - tzoffset).toISOString().slice(0,16);
+      form.elements['datetime'].value = localISOTime;
+      $('#doseModal').showModal();
+      
+      $('#closeDoseModal').onclick = ()=> $('#doseModal').close();
+      $('#cancelDose').onclick = ()=> $('#doseModal').close();
+      $('#saveDose').onclick = (e)=>{
+        e.preventDefault(); if(!form.reportValidity()) return;
+        
+        // Refetch context to be safe
+        const st = state.students.find(x=>x.id===doseCtx.studentId);
+        const md = st.medications.find(x=>x.id===doseCtx.medId);
+
+        const data = Object.fromEntries(new FormData(form).entries());
+        md.history = md.history||[];
+        md.history.push({ id: uid('dose'), datetime: data.datetime, initials: data.initials, notes: data.notes||'' });
+        
+        saveData(state); 
+        renderSelected(); 
+        renderDueList(); 
+        $('#doseModal').close();
+      };
+    }
+
+    // --- Export / Import ---
+    $('#btnExport').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `sickbay-backup-${todayISO()}.json`;
+      a.click(); URL.revokeObjectURL(a.href);
+    });
+    $('#btnImport').addEventListener('click', ()=> $('#importFile').click());
+    $('#importFile').addEventListener('change', (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const data = JSON.parse(reader.result);
+          if(!data.students) throw new Error('Invalid file');
+          state = data; saveData(state); selectedId = state.students[0]?.id || null; render();
+          alert('Import successful.');
+        }catch(err){ alert('Import failed: '+err.message); }
+      };
+      reader.readAsText(file);
+    });
+
+    // --- Filters/Search ---
+    ['search','filterClass','filterAllergy'].forEach(id=> $('#'+id).addEventListener('input', renderStudents));
+    $('#btnClearFilters').addEventListener('click', ()=>{ $('#search').value=''; $('#filterClass').value=''; $('#filterAllergy').value=''; renderStudents(); });
+
+    // --- Add student button ---
+    $('#btnAddStudent').addEventListener('click', ()=> openStudentModal(null));
+
+    // Initial render
+    render();
+    // Refresh due list every minute
+    setInterval(renderDueList, 60*1000);
+  </script>
+
+</body>
+</html>
